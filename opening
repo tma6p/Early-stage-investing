@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+
+contract IdolGroupRWA is ERC1155, Ownable, ReentrancyGuard {
+    // 총 멤버 수
+    uint256 public constant MEMBER_COUNT = 7;
+    
+    // 지분 1주당 가격 (예: 0.01 ETH)
+    uint256 public publicSharePrice = 0.01 ether; 
+    
+    // 투자 진행 상태 제어
+    bool public isFundingActive = false;
+
+    // 이벤트 로깅
+    event InvestmentReceived(address indexed investor, uint256[7] amounts, uint256 totalCost);
+
+    // 메타데이터 URI (각 멤버의 이미지, 정보 등이 담긴 JSON)
+    constructor(string memory _uri) ERC1155(_uri) Ownable(msg.sender) {}
+
+    /**
+     * @dev 7명 멤버에 대한 투자 지분량을 배열로 입력받아 투자를 집행합니다.
+     * @param amounts 각 멤버(인덱스 0~6)에 대해 구매할 지분(토큰)의 수량 배열
+     */
+    function invest(uint256[7] calldata amounts) external payable nonReentrant {
+        require(isFundingActive, "Funding is not active");
+
+        uint256 totalCost = 0;
+        
+        // 투자자가 요청한 총 비용 계산
+        for(uint256 i = 0; i < MEMBER_COUNT; i++) {
+            totalCost += amounts[i] * publicSharePrice;
+        }
+
+        require(totalCost > 0, "Must invest in at least one share");
+        require(msg.value >= totalCost, "Insufficient ETH sent");
+
+        // 각 멤버별 토큰(지분) 민팅
+        for(uint256 i = 0; i < MEMBER_COUNT; i++) {
+            if(amounts[i] > 0) {
+                // 토큰 ID i번(멤버)을 amounts[i]만큼 발행하여 투자자에게 지급
+                _mint(msg.sender, i, amounts[i], "");
+            }
+        }
+
+        emit InvestmentReceived(msg.sender, amounts, totalCost);
+
+        // 초과 입금된 ETH가 있다면 환불
+        if(msg.value > totalCost) {
+            payable(msg.sender).transfer(msg.value - totalCost);
+        }
+    }
+
+    // 펀딩 상태 변경
+    function toggleFundingState() external onlyOwner {
+        isFundingActive = !isFundingActive;
+    }
+
+    // 모금된 투자금 인출 (프로듀싱 비용으로 사용)
+    function withdrawFunds() external onlyOwner {
+        uint256 balance = address(this).balance;
+        require(balance > 0, "No funds to withdraw");
+        payable(owner()).transfer(balance);
+    }
+}
