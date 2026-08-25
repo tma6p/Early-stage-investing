@@ -1,4 +1,4 @@
-# Arc Entertainment Contribution Engine
+# Contribution Engine
 
 A full-stack JavaScript prototype that extends an entertainment/RWA investment-allocation concept into member-level contribution and payout modeling.
 
