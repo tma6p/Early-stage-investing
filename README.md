@@ -57,7 +57,7 @@ npm test
 
 Input example is in `data/example.json`.
 
-## Arc / onchain extension
+## onchain extension
 
 A sensible next version would keep sensitive raw entertainment revenue offchain, while committing verified member IDs, investment amounts, category weights, contribution scores, distribution epochs, and final payout ratios onchain.
 
